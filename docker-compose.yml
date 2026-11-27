@@ -1,0 +1,198 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${PGUSER:?PGUSER must be set in services/.env.docker}
+      POSTGRES_PASSWORD: ${PGPASSWORD:?PGPASSWORD must be set in services/.env.docker}
+      POSTGRES_DB: ${PGDATABASE:?PGDATABASE must be set in services/.env.docker}
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - gratitude-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  entries-service:
+    image: gratitude-entries-service:1.0.0
+    restart: unless-stopped
+    env_file:
+      - ./services/.env.docker
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - gratitude-network
+    healthcheck:
+      test: ["CMD", "node", "-e", "const net=require('net');const s=net.connect(50051,'127.0.0.1');s.on('connect',()=>{s.end();process.exit(0)});s.on('error',()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  moods-service:
+    image: gratitude-moods-service:1.0.0
+    restart: unless-stopped
+    env_file:
+      - ./services/.env.docker
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - gratitude-network
+    healthcheck:
+      test: ["CMD", "node", "-e", "const net=require('net');const s=net.connect(50052,'127.0.0.1');s.on('connect',()=>{s.end();process.exit(0)});s.on('error',()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  stats-service:
+    image: gratitude-stats-service:1.0.0
+    restart: unless-stopped
+    env_file:
+      - ./services/.env.docker
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - gratitude-network
+    healthcheck:
+      test: ["CMD", "node", "-e", "const net=require('net');const s=net.connect(50053,'127.0.0.1');s.on('connect',()=>{s.end();process.exit(0)});s.on('error',()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  api-gateway:
+    image: gratitude-api-gateway:1.0.0
+    restart: unless-stopped
+    env_file:
+      - ./services/.env.docker
+    environment:
+      HOST: 0.0.0.0
+      PORT: "5000"
+    depends_on:
+      entries-service:
+        condition: service_healthy
+    networks:
+      - gratitude-network
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  moods-api:
+    image: gratitude-moods-api:1.0.0
+    restart: unless-stopped
+    env_file:
+      - ./services/.env.docker
+    environment:
+      HOST: 0.0.0.0
+      PORT: "5002"
+    depends_on:
+      moods-service:
+        condition: service_healthy
+    networks:
+      - gratitude-network
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5002/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  stats-api:
+    image: gratitude-stats-api:1.0.0
+    restart: unless-stopped
+    env_file:
+      - ./services/.env.docker
+    environment:
+      HOST: 0.0.0.0
+      PORT: "5003"
+    depends_on:
+      stats-service:
+        condition: service_healthy
+    networks:
+      - gratitude-network
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5003/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  files-service:
+    image: gratitude-files-service:1.0.0
+    restart: unless-stopped
+    env_file:
+      - ./services/.env.docker
+    environment:
+      HOST: 0.0.0.0
+      PORT: "5004"
+      AWS_PROFILE: default
+      AWS_SDK_LOAD_CONFIG: "1"
+    volumes:
+      - ${HOME}/.aws:/root/.aws:ro
+    networks:
+      - gratitude-network
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5004/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  server-main:
+    image: gratitude-server-main:1.0.0
+    restart: unless-stopped
+    env_file:
+      - ./services/.env.docker
+    environment:
+      HOST: 0.0.0.0
+      PORT: "5001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - gratitude-network
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5001/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  client:
+    image: gratitude-client:1.0.0
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+      moods-api:
+        condition: service_healthy
+      stats-api:
+        condition: service_healthy
+      files-service:
+        condition: service_healthy
+      server-main:
+        condition: service_healthy
+    networks:
+      - gratitude-network
+
+networks:
+  gratitude-network:
+    driver: bridge
+
+volumes:
+  postgres_data:

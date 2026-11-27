@@ -1,12 +1,26 @@
-FROM node:18-alpine
+
+# Stats gRPC Service
+FROM node:24-alpine
+
 WORKDIR /app
-# Build with repo root as context
-COPY services/stats-service/package.json services/stats-service/package-lock.json* ./
-RUN npm ci || npm install --production
-COPY services/stats-service/. .
+
+# Copy dependency files
+COPY services/stats-service/package.json services/stats-service/package-lock.json ./services/stats-service/
+
+# Install production dependencies
+WORKDIR /app/services/stats-service
+RUN npm ci --omit=dev
+
+# Preserve original project structure
+WORKDIR /app
+COPY services/stats-service ./services/stats-service
 COPY protos ./protos
+
+WORKDIR /app/services/stats-service
+
 ENV HOST=0.0.0.0
 ENV PORT=50053
-EXPOSE 50053
-CMD ["node", "index.js"]
 
+EXPOSE 50053
+
+CMD ["node", "index.js"]

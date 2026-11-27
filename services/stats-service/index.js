@@ -1,9 +1,18 @@
+
+require("dotenv").config({
+  path: require("path").resolve(__dirname, "../.env"),
+});
+
+
 const grpc = require("@grpc/grpc-js");
 const protoLoader = require("@grpc/proto-loader");
 const { Pool } = require("pg");
 const path = require("path");
 
-const STATS_PROTO = path.join(__dirname, "protos", "stats.proto");
+const STATS_PROTO = path.join(
+  __dirname,
+  "../../protos/stats.proto"
+);
 const statsDefinition = protoLoader.loadSync(STATS_PROTO, {
   keepCase: true,
   longs: String,
@@ -14,11 +23,7 @@ const statsDefinition = protoLoader.loadSync(STATS_PROTO, {
 const statsProto = grpc.loadPackageDefinition(statsDefinition).stats;
 
 const pool = new Pool({
-  user: process.env.PGUSER,
-  host: process.env.PGHOST,
-  database: process.env.PGDATABASE,
-  password: process.env.PGPASSWORD,
-  port: process.env.PGPORT,
+  connectionString: process.env.DATABASE_URL,
 });
 
 async function ensureTables() {
@@ -91,21 +96,37 @@ const serviceImpl = {
   },
 };
 
+
 function buildLast7Days(rows) {
   const map = new Map();
+
   rows.forEach((row) => {
-    map.set(row.day, parseInt(row.count, 10));
+    const day = String(row.day).slice(0, 10);
+    map.set(day, parseInt(row.count, 10));
   });
+
   const result = [];
+
   for (let i = 6; i >= 0; i--) {
     const date = new Date();
     date.setHours(0, 0, 0, 0);
     date.setDate(date.getDate() - i);
-    const key = date.toISOString().slice(0, 10);
-    result.push({ date: key, count: map.get(key) || 0 });
+
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+
+    const key = `${year}-${month}-${day}`;
+
+    result.push({
+      date: key,
+      count: map.get(key) || 0,
+    });
   }
+
   return result;
 }
+
 
 function computeStreak(days) {
   if (!days || days.length === 0) return 0;
@@ -156,11 +177,10 @@ async function main() {
   const server = new grpc.Server();
   server.addService(statsProto.Stats.service, serviceImpl);
   const host = process.env.HOST || "0.0.0.0";
-  const port = process.env.PORT || "50053";
+  const port = process.env.STATS_SERVICE_PORT || "50053";
   const addr = `${host}:${port}`;
   server.bindAsync(addr, grpc.ServerCredentials.createInsecure(), (err) => {
     if (err) throw err;
-    server.start();
     console.log(`StatsService listening on ${addr}`);
   });
 }

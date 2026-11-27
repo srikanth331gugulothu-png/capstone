@@ -1,9 +1,18 @@
+
+
+require("dotenv").config({
+  path: require("path").resolve(__dirname, "../.env"),
+});
+
 const grpc = require("@grpc/grpc-js");
 const protoLoader = require("@grpc/proto-loader");
 const { Pool } = require("pg");
 const path = require("path");
 
-const PROTO_PATH = path.join(__dirname, "protos", "moods.proto");
+const PROTO_PATH = path.join(
+  __dirname,
+  "../../protos/moods.proto"
+);
 const packageDefinition = protoLoader.loadSync(PROTO_PATH, {
   keepCase: true,
   longs: String,
@@ -14,11 +23,7 @@ const packageDefinition = protoLoader.loadSync(PROTO_PATH, {
 const moodsProto = grpc.loadPackageDefinition(packageDefinition).moods;
 
 const pool = new Pool({
-  user: process.env.PGUSER,
-  host: process.env.PGHOST,
-  database: process.env.PGDATABASE,
-  password: process.env.PGPASSWORD,
-  port: process.env.PGPORT,
+  connectionString: process.env.DATABASE_URL,
 });
 
 const ALLOWED_MOODS = new Set(["grateful", "happy", "calm", "focused", "stressed", "tired", "energized"]);
@@ -84,11 +89,11 @@ async function main() {
   const server = new grpc.Server();
   server.addService(moodsProto.Moods.service, serviceImpl);
   const host = process.env.HOST || "0.0.0.0";
-  const port = process.env.PORT || "50052";
+  const port = process.env.MOODS_SERVICE_PORT || "50052";
   const addr = `${host}:${port}`;
   server.bindAsync(addr, grpc.ServerCredentials.createInsecure(), (err) => {
     if (err) throw err;
-    server.start();
+
     console.log(`MoodsService listening on ${addr}`);
   });
 }

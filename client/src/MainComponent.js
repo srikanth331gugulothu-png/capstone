@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import "./MainComponent.css";
 
@@ -359,12 +359,17 @@ const MainComponent = () => {
   }, [entries, entryQuery]);
 
   const statsLast7 = stats?.last7_days ?? [];
+
+const sortedMoodTrend = useMemo(() => {
   const statsMoodTrend = stats?.mood_trend ?? [];
-  const sortedMoodTrend = useMemo(() => {
-    return [...statsMoodTrend].sort((a, b) => (b?.count || 0) - (a?.count || 0));
-  }, [statsMoodTrend]);
-  const topMood = sortedMoodTrend[0];
-  const topMoodMeta = topMood ? findMoodMeta(topMood.mood) : null;
+
+  return [...statsMoodTrend].sort(
+    (a, b) => (b?.count || 0) - (a?.count || 0)
+  );
+}, [stats]);
+
+const topMood = sortedMoodTrend[0];
+const topMoodMeta = topMood ? findMoodMeta(topMood.mood) : null;
   const maxLast7 = statsLast7.reduce((max, day) => (day.count > max ? day.count : max), 0) || 1;
   const fileNameForKey = (key) => {
     if (!key) return "file";
@@ -675,72 +680,138 @@ const MainComponent = () => {
           )}
         </div>
 
-        <div className="mc-card">
-          <div className="mc-header">
-            <h2 className="mc-title">
-              <span className="mc-badge" aria-hidden>
-                🤖
-              </span>
-              AI Mentor
-            </h2>
-            <div className="mc-controls">
-              <button className="btn btn-ghost" onClick={refreshAiInsights} disabled={aiInsightsLoading}>
-                {aiInsightsLoading ? "Analyzing..." : "Refresh insights"}
-              </button>
-              <button className="btn btn-ghost" onClick={fetchAiPrompt} disabled={aiPromptLoading}>
-                {aiPromptLoading ? "Generating..." : "New prompt"}
-              </button>
-            </div>
-          </div>
-
-          {(aiInsightsLoading || aiInsightsError) && (
-            <div className={`mc-status ${aiInsightsError ? "error" : "loading"}`} role="status" aria-live="polite">
-              {aiInsightsError ? aiInsightsError : "Running emotional analysis..."}
-            </div>
-          )}
-
-          {aiInsights ? (
-            <div className="stats-grid">
-              <div className="stat-card">
-                <span className="stat-label">Primary emotion</span>
-                <span className="stat-value">{aiInsights.primary_emotion || "-"}</span>
-              </div>
-              <div className="stat-card">
-                <span className="stat-label">Risk level</span>
-                <span className="stat-value">{aiInsights.risk_level || "low"}</span>
-              </div>
-              <div className="stat-card stat-card--wide">
-                <span className="stat-label">Summary</span>
-                <p className="stat-value">{aiInsights.summary || "Mentor summary unavailable."}</p>
-              </div>
-              <div className="stat-card stat-card--wide">
-                <span className="stat-label">Reflection</span>
-                <p className="stat-value">{aiInsights.reflection || "You're on track—keep reflecting daily."}</p>
-              </div>
-              <div className="stat-card stat-card--wide">
-                <span className="stat-label">Action item</span>
-                <p className="stat-value">{aiInsights.action_item || "Share gratitude with someone today."}</p>
-              </div>
-              <div className="stat-card stat-card--wide">
-                <span className="stat-label">Partner share</span>
-                <p className="stat-value">{aiInsights.partner_share || "Let them know you're grateful for their support."}</p>
-              </div>
-            </div>
-          ) : (
-            <div className="mc-empty">Log gratitude or mood entries to unlock mentor insights.</div>
-          )}
-
-          <div className="mc-subtitle">Daily AI prompt</div>
-          <div className="mc-values">
-            {aiPromptError ? (
-              <div className="mc-empty">{aiPromptError}</div>
-            ) : (
-              <div className="entry">
-                <span className="chip">Prompt</span>
-                <span className="entry-meta">{aiPrompt || (aiPromptLoading ? "Generating..." : "Waiting for mentor...")}</span>
-              </div>
-            )}
-          </div>
+        <div className="mc-card">
+
+          <div className="mc-header">
+
+            <h2 className="mc-title">
+
+              <span className="mc-badge" aria-hidden>
+
+                🤖
+
+              </span>
+
+              AI Mentor
+
+            </h2>
+
+            <div className="mc-controls">
+
+              <button className="btn btn-ghost" onClick={refreshAiInsights} disabled={aiInsightsLoading}>
+
+                {aiInsightsLoading ? "Analyzing..." : "Refresh insights"}
+
+              </button>
+
+              <button className="btn btn-ghost" onClick={fetchAiPrompt} disabled={aiPromptLoading}>
+
+                {aiPromptLoading ? "Generating..." : "New prompt"}
+
+              </button>
+
+            </div>
+
+          </div>
+
+
+
+          {(aiInsightsLoading || aiInsightsError) && (
+
+            <div className={`mc-status ${aiInsightsError ? "error" : "loading"}`} role="status" aria-live="polite">
+
+              {aiInsightsError ? aiInsightsError : "Running emotional analysis..."}
+
+            </div>
+
+          )}
+
+
+
+          {aiInsights ? (
+
+            <div className="stats-grid">
+
+              <div className="stat-card">
+
+                <span className="stat-label">Primary emotion</span>
+
+                <span className="stat-value">{aiInsights.primary_emotion || "-"}</span>
+
+              </div>
+
+              <div className="stat-card">
+
+                <span className="stat-label">Risk level</span>
+
+                <span className="stat-value">{aiInsights.risk_level || "low"}</span>
+
+              </div>
+
+              <div className="stat-card stat-card--wide">
+
+                <span className="stat-label">Summary</span>
+
+                <p className="stat-value">{aiInsights.summary || "Mentor summary unavailable."}</p>
+
+              </div>
+
+              <div className="stat-card stat-card--wide">
+
+                <span className="stat-label">Reflection</span>
+
+                <p className="stat-value">{aiInsights.reflection || "You're on track—keep reflecting daily."}</p>
+
+              </div>
+
+              <div className="stat-card stat-card--wide">
+
+                <span className="stat-label">Action item</span>
+
+                <p className="stat-value">{aiInsights.action_item || "Share gratitude with someone today."}</p>
+
+              </div>
+
+              <div className="stat-card stat-card--wide">
+
+                <span className="stat-label">Partner share</span>
+
+                <p className="stat-value">{aiInsights.partner_share || "Let them know you're grateful for their support."}</p>
+
+              </div>
+
+            </div>
+
+          ) : (
+
+            <div className="mc-empty">Log gratitude or mood entries to unlock mentor insights.</div>
+
+          )}
+
+
+
+          <div className="mc-subtitle">Daily AI prompt</div>
+
+          <div className="mc-values">
+
+            {aiPromptError ? (
+
+              <div className="mc-empty">{aiPromptError}</div>
+
+            ) : (
+
+              <div className="entry">
+
+                <span className="chip">Prompt</span>
+
+                <span className="entry-meta">{aiPrompt || (aiPromptLoading ? "Generating..." : "Waiting for mentor...")}</span>
+
+              </div>
+
+            )}
+
+          </div>
+
         </div>
         <div className="mc-card">
           <div className="mc-header">

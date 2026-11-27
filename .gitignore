@@ -137,3 +137,18 @@ dist
 # Vite logs files
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
+
+# GratitudeApp Docker and generated files
+client/build/
+client/nginx.conf.backup
+client/npm-audit-report.json
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+services/.env
+services/.env.docker
+
+# OS-generated files
+.DS_Store

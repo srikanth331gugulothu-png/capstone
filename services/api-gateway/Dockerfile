@@ -1,11 +1,25 @@
+
 # API Gateway (REST -> gRPC)
-FROM node:18-alpine
+FROM node:24-alpine
+
 WORKDIR /app
-# Build with repo root as context: `docker build -f services/api-gateway/Dockerfile -t <img> .`
-COPY services/api-gateway/package.json services/api-gateway/package-lock.json* ./
-RUN npm ci || npm install --production
-COPY services/api-gateway/. .
-COPY protos ./protos
+
+# Copy dependency files
+COPY services/api-gateway/package.json services/api-gateway/package-lock.json ./services/api-gateway/
+
+# Install production dependencies
+WORKDIR /app/services/api-gateway
+RUN npm ci --omit=dev
+
+# Preserve original project structure
+WORKDIR /app
+COPY services/api-gateway ./services/api-gateway
+COPY protos ./services/api-gateway/protos
+
+WORKDIR /app/services/api-gateway
+
 ENV PORT=5000
+
 EXPOSE 5000
+
 CMD ["node", "index.js"]
