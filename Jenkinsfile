@@ -17,17 +17,24 @@ pipeline {
         stage('Verify Source') {
             steps {
                 sh '''
-                    echo "GratitudeApp CI/CD Pipeline"
-                    echo "Checking repository files..."
-
                     test -f docker-compose.yml
                     test -f client/Dockerfile
                     test -f services/api-gateway/Dockerfile
                     test -f services/entries-service/Dockerfile
                     test -f services/moods-service/Dockerfile
                     test -f services/stats-service/Dockerfile
-
                     echo "Source verification successful."
+                '''
+            }
+        }
+
+        stage('Build Entries Service Image') {
+            steps {
+                sh '''
+                    docker build \
+                      -f services/entries-service/Dockerfile \
+                      -t gratitude-entries-service:jenkins-test \
+                      .
                 '''
             }
         }
@@ -35,10 +42,10 @@ pipeline {
 
     post {
         success {
-            echo 'GratitudeApp pipeline completed successfully.'
+            echo 'GratitudeApp CI pipeline completed successfully.'
         }
         failure {
-            echo 'GratitudeApp pipeline failed. Check the console output.'
+            echo 'Pipeline failed. Check the console output.'
         }
     }
 }
