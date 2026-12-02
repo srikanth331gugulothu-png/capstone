@@ -45,7 +45,7 @@ pipeline {
                     set -e
 
                     docker build -f client/Dockerfile \
-                        -t gratitude-client:1.0.0 .
+                        -t gratitude-client:1.0.0 client
 
                     docker build -f services/api-gateway/Dockerfile \
                         -t gratitude-api-gateway:1.0.0 .
