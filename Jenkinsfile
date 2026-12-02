@@ -63,7 +63,7 @@ pipeline {
                         -t gratitude-moods-service:1.0.0 .
 
                     docker build -f services/server-main/Dockerfile \
-                        -t gratitude-server-main:1.0.0 .
+                        -t gratitude-server-main:1.0.0 services/server-main
 
                     docker build -f services/stats-api/Dockerfile \
                         -t gratitude-stats-api:1.0.0 .
