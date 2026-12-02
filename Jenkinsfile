@@ -76,14 +76,57 @@ pipeline {
                 '''
             }
         }
+
+        stage('Push Docker Images') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-gratitude-credentials',
+                        usernameVariable: 'DOCKERHUB_USER',
+                        passwordVariable: 'DOCKERHUB_TOKEN'
+                    )
+                ]) {
+                    sh '''
+                        set -eu
+
+                        echo "$DOCKERHUB_TOKEN" | docker login \
+                            --username "$DOCKERHUB_USER" \
+                            --password-stdin
+
+                        trap 'docker logout >/dev/null 2>&1 || true' EXIT
+
+                        for image in \
+                            gratitude-client \
+                            gratitude-api-gateway \
+                            gratitude-entries-service \
+                            gratitude-files-service \
+                            gratitude-moods-api \
+                            gratitude-moods-service \
+                            gratitude-server-main \
+                            gratitude-stats-api \
+                            gratitude-stats-service
+                        do
+                            echo "Tagging and pushing $image"
+
+                            docker tag "$image:1.0.0" \
+                                "$DOCKERHUB_USER/$image:1.0.0"
+
+                            docker push "$DOCKERHUB_USER/$image:1.0.0"
+                        done
+
+                        echo "All nine Docker images pushed successfully."
+                    '''
+                }
+            }
+        }
     }
 
     post {
         success {
-            echo 'All GratitudeApp Docker images built successfully.'
+            echo 'All GratitudeApp Docker images built and pushed successfully.'
         }
         failure {
-            echo 'Docker image build failed. Check the console output.'
+            echo 'Pipeline failed. Check the console output.'
         }
     }
 }
