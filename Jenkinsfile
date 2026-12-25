@@ -147,6 +147,8 @@ pipeline {
         sh '''
             echo "=== DNS / HOST ==="
             getent hosts 13.206.85.109 || true
+            echo "=== JENKINS PUBLIC EGRESS IP ==="
+            curl -4 --max-time 10 https://checkip.amazonaws.com || true
 
             echo "=== SSH PORT TEST ==="
             nc -vz -w 5 13.206.85.109 22
