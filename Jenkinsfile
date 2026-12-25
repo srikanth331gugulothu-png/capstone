@@ -142,7 +142,49 @@ pipeline {
                 }
             }
         }
+
+    stage('Test Ansible EC2 Connectivity') {
+    steps {
+        withCredentials([
+            sshUserPrivateKey(
+                credentialsId: 'gratitudeapp-ec2-ssh',
+                keyFileVariable: 'EC2_SSH_KEY',
+                usernameVariable: 'EC2_SSH_USER'
+            )
+        ]) {
+            sh '''
+                set -eu
+
+                KNOWN_HOSTS=$(mktemp)
+                trap 'rm -f "$KNOWN_HOSTS"' EXIT
+
+                HOST_KEY=$(ssh-keyscan -t ed25519 13.206.85.109 2>/dev/null)
+
+                FINGERPRINT=$(printf '%s\\n' "$HOST_KEY" | ssh-keygen -lf - | awk '{print $2}')
+
+                EXPECTED="SHA256:GW7cz4pQjRjuYCKxY0ssb2+6Umg6vn8N6fVqqcaQQ2Q"
+
+                if [ "$FINGERPRINT" != "$EXPECTED" ]; then
+                    echo "ERROR: EC2 SSH host fingerprint mismatch"
+                    exit 1
+                fi
+
+                printf '%s\\n' "$HOST_KEY" > "$KNOWN_HOSTS"
+
+                export ANSIBLE_SSH_ARGS="-o UserKnownHostsFile=$KNOWN_HOSTS -o StrictHostKeyChecking=yes"
+
+                ansible gratitudeapp \
+                    -i ansible/inventory/hosts.ini \
+                    -m ping \
+                    --private-key "$EC2_SSH_KEY" \
+                    -e "ansible_user=$EC2_SSH_USER"
+            '''
+        }
     }
+}
+
+    }
+
 
     post {
         success {
