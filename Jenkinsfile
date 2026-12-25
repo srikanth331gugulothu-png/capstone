@@ -14,6 +14,29 @@ pipeline {
             }
         }
 
+
+        stage('Check Jenkins Deployment Tools') {
+            steps {
+                sh '''
+                    echo "=== JENKINS AGENT ==="
+                    hostname
+
+                    echo "=== ANSIBLE ==="
+                    if command -v ansible >/dev/null 2>&1; then
+                        ansible --version
+                    else
+                        echo "Ansible is NOT installed"
+                    fi
+
+                    echo "=== SSH ==="
+                    ssh -V
+                '''
+            }
+        }
+
+
+
+
         stage('Verify Source') {
             steps {
                 sh '''
