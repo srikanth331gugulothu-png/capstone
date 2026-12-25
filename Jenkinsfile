@@ -142,6 +142,17 @@ pipeline {
                 }
             }
         }
+    stage('Diagnose EC2 SSH Network') {
+      steps {
+        sh '''
+            echo "=== DNS / HOST ==="
+            getent hosts 13.206.85.109 || true
+
+            echo "=== SSH PORT TEST ==="
+            nc -vz -w 5 13.206.85.109 22
+        '''
+    }
+}
 
     stage('Test Ansible EC2 Connectivity') {
     steps {
@@ -182,10 +193,7 @@ pipeline {
         }
     }
 }
-
     }
-
-
     post {
         success {
             echo 'All GratitudeApp Docker images built and pushed successfully.'
