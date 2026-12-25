@@ -1,0 +1,45 @@
+---
+- name: Prepare GratitudeApp deployment on EC2
+  hosts: gratitudeapp
+  become: true
+
+  vars:
+    app_directory: /opt/gratitudeapp
+
+  tasks:
+    - name: Create application deployment directory
+      ansible.builtin.file:
+        path: "{{ app_directory }}"
+        state: directory
+        owner: ubuntu
+        group: ubuntu
+        mode: "0750"
+
+    - name: Copy EC2 Docker Compose configuration
+      ansible.builtin.copy:
+        src: ../../docker-compose.ec2.yml
+        dest: "{{ app_directory }}/docker-compose.ec2.yml"
+        owner: ubuntu
+        group: ubuntu
+        mode: "0640"
+
+    - name: Ensure services directory exists
+      ansible.builtin.file:
+        path: "{{ app_directory }}/services"
+        state: directory
+        owner: ubuntu
+        group: ubuntu
+        mode: "0750"
+
+    - name: Check that the existing environment file is present
+      ansible.builtin.stat:
+        path: "{{ app_directory }}/services/.env.docker"
+      register: app_env_file
+
+    - name: Verify environment file exists
+      ansible.builtin.assert:
+        that:
+          - app_env_file.stat.exists
+          - app_env_file.stat.isreg
+        fail_msg: "Application environment file is missing on EC2."
+        success_msg: "Application environment file exists on EC2."

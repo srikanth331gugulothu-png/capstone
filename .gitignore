@@ -152,3 +152,15 @@ services/.env.docker
 
 # OS-generated files
 .DS_Store
+
+# SSH private keys
+*.pem
+*.key
+
+# Terraform local files and state
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+*.tfplan
